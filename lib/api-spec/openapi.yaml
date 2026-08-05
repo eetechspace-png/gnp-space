@@ -1,0 +1,523 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Career Guidance API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: students
+    description: Student profile operations
+  - name: courses
+    description: Course and stream operations
+  - name: subjects
+    description: University subject operations
+  - name: progress
+    description: Student progress operations
+  - name: roadmap
+    description: Career roadmap operations
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # --- Students ---
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all students
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Create a student profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "201":
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get a student by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Student found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update a student profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Student updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Not found
+
+  # --- Courses ---
+  /courses:
+    get:
+      operationId: listCourses
+      tags: [courses]
+      summary: List all courses, optionally filtered by stream
+      parameters:
+        - name: stream
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Course"
+
+  /courses/{id}:
+    get:
+      operationId: getCourse
+      tags: [courses]
+      summary: Get a course by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Course found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Course"
+        "404":
+          description: Not found
+
+  /streams:
+    get:
+      operationId: listStreams
+      tags: [courses]
+      summary: List all streams with course counts
+      responses:
+        "200":
+          description: List of streams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stream"
+
+  # --- Universities & Subjects ---
+  /universities:
+    get:
+      operationId: listUniversities
+      tags: [subjects]
+      summary: List all universities that have subjects
+      responses:
+        "200":
+          description: List of university names
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /university-subjects:
+    get:
+      operationId: listUniversitySubjects
+      tags: [subjects]
+      summary: List university subjects filtered by university, course, and/or semester
+      parameters:
+        - name: university
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: course
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: semester
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UniversitySubject"
+
+  # --- Progress ---
+  /progress:
+    get:
+      operationId: listProgress
+      tags: [progress]
+      summary: List all progress records
+      responses:
+        "200":
+          description: List of progress records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentProgress"
+    post:
+      operationId: createProgress
+      tags: [progress]
+      summary: Create a progress record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressInput"
+      responses:
+        "201":
+          description: Progress created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentProgress"
+
+  /progress/user/{userId}:
+    get:
+      operationId: getProgressByUser
+      tags: [progress]
+      summary: Get progress record for a specific user
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Progress found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentProgress"
+        "404":
+          description: Not found
+
+  /progress/{id}:
+    patch:
+      operationId: updateProgress
+      tags: [progress]
+      summary: Update a progress record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgressUpdate"
+      responses:
+        "200":
+          description: Progress updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentProgress"
+        "404":
+          description: Not found
+
+  # --- Roadmap / Stats ---
+  /roadmap:
+    get:
+      operationId: getRoadmap
+      tags: [roadmap]
+      summary: Get career roadmap nodes and edges for React Flow
+      responses:
+        "200":
+          description: Roadmap data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoadmapData"
+
+  /career-stats:
+    get:
+      operationId: listCareerStats
+      tags: [roadmap]
+      summary: Career outcome statistics grouped by stream
+      responses:
+        "200":
+          description: Career stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CareerStat"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    Student:
+      type: object
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        phoneNumber:
+          type: string
+        currentStream:
+          type: string
+        targetCareer:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, fullName, phoneNumber, currentStream, targetCareer, createdAt]
+
+    StudentInput:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+        phoneNumber:
+          type: string
+          minLength: 1
+        currentStream:
+          type: string
+          minLength: 1
+        targetCareer:
+          type: string
+          minLength: 1
+      required: [fullName, phoneNumber, currentStream, targetCareer]
+
+    StudentUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        phoneNumber:
+          type: string
+        currentStream:
+          type: string
+        targetCareer:
+          type: string
+
+    Course:
+      type: object
+      properties:
+        id:
+          type: integer
+        stream:
+          type: string
+        degreeName:
+          type: string
+        duration:
+          type: string
+        professions:
+          type: string
+      required: [id, stream, degreeName, duration, professions]
+
+    Stream:
+      type: object
+      properties:
+        name:
+          type: string
+        courseCount:
+          type: integer
+      required: [name, courseCount]
+
+    UniversitySubject:
+      type: object
+      properties:
+        id:
+          type: integer
+        universityName:
+          type: string
+        courseName:
+          type: string
+        semesterNum:
+          type: integer
+        subjectName:
+          type: string
+        syllabusUrl:
+          type: ["string", "null"]
+      required: [id, universityName, courseName, semesterNum, subjectName]
+
+    StudentProgress:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        currentSemester:
+          type: integer
+        completedSubjects:
+          type: array
+          items:
+            type: string
+      required: [id, userId, currentSemester, completedSubjects]
+
+    ProgressInput:
+      type: object
+      properties:
+        userId:
+          type: integer
+        currentSemester:
+          type: integer
+        completedSubjects:
+          type: array
+          items:
+            type: string
+      required: [userId, currentSemester]
+
+    ProgressUpdate:
+      type: object
+      properties:
+        currentSemester:
+          type: integer
+        completedSubjects:
+          type: array
+          items:
+            type: string
+
+    RoadmapNode:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+        label:
+          type: string
+        category:
+          type: string
+        description:
+          type: ["string", "null"]
+        x:
+          type: number
+        y:
+          type: number
+      required: [id, type, label, category, x, y]
+
+    RoadmapEdge:
+      type: object
+      properties:
+        id:
+          type: string
+        source:
+          type: string
+        target:
+          type: string
+        label:
+          type: ["string", "null"]
+      required: [id, source, target]
+
+    RoadmapData:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoadmapEdge"
+      required: [nodes, edges]
+
+    CareerStat:
+      type: object
+      properties:
+        stream:
+          type: string
+        courseCount:
+          type: integer
+        topProfessions:
+          type: array
+          items:
+            type: string
+      required: [stream, courseCount, topProfessions]
