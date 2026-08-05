@@ -1,20 +1,40 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useListUniversities, useListCourses, useListUniversitySubjects } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { BookOpen, Search, GraduationCap, Building, Calendar } from "lucide-react";
+import { BookOpen, Search, GraduationCap, Building } from "lucide-react";
 
 export default function SyllabusPage() {
   const [selectedUniversity, setSelectedUniversity] = useState<string>("");
   const [selectedCourse, setSelectedCourse] = useState<string>("");
   const [selectedSemester, setSelectedSemester] = useState<number>(1);
 
-  const { data: universities, isLoading: isLoadingUnivs } = useListUniversities();
-  const { data: courses } = useListCourses();
-  
-  // Get unique degree names for the course dropdown
-  const uniqueCourses = Array.from(new Set(courses?.map(c => c.degreeName) || [])).sort();
+  const { data: rawUniversities, isLoading: isLoadingUnivs } = useListUniversities();
+  const { data: rawCourses } = useListCourses();
 
-  const { data: subjects, isLoading: isLoadingSubjects } = useListUniversitySubjects(
+  // 1. Un-wrap raw API responses safely using fallback logic
+  const universities = useMemo(() => {
+    if (Array.isArray(rawUniversities)) return rawUniversities;
+    if (Array.isArray((rawUniversities as any)?.universities)) return (rawUniversities as any).universities;
+    if (Array.isArray((rawUniversities as any)?.data)) return (rawUniversities as any).data;
+    return [];
+  }, [rawUniversities]);
+
+  const courses = useMemo(() => {
+    if (Array.isArray(rawCourses)) return rawCourses;
+    if (Array.isArray((rawCourses as any)?.courses)) return (rawCourses as any).courses;
+    if (Array.isArray((rawCourses as any)?.data)) return (rawCourses as any).data;
+    return [];
+  }, [rawCourses]);
+
+  // 2. Safely derive unique courses with optional chaining
+  const uniqueCourses = useMemo(() => {
+    const courseNames = courses
+      .map((c: any) => c?.degreeName)
+      .filter((name: any): name is string => Boolean(name));
+    return Array.from(new Set(courseNames)).sort();
+  }, [courses]);
+
+  const { data: rawSubjects, isLoading: isLoadingSubjects } = useListUniversitySubjects(
     (selectedUniversity || selectedCourse) ? {
       university: selectedUniversity || undefined,
       course: selectedCourse || undefined,
@@ -24,6 +44,14 @@ export default function SyllabusPage() {
       query: { enabled: !!(selectedUniversity || selectedCourse) }
     }
   );
+
+  // 3. Un-wrap subjects API response
+  const subjects = useMemo(() => {
+    if (Array.isArray(rawSubjects)) return rawSubjects;
+    if (Array.isArray((rawSubjects as any)?.subjects)) return (rawSubjects as any).subjects;
+    if (Array.isArray((rawSubjects as any)?.data)) return (rawSubjects as any).data;
+    return [];
+  }, [rawSubjects]);
 
   return (
     <div className="container max-w-6xl mx-auto py-10 px-4 space-y-8">
@@ -46,12 +74,18 @@ export default function SyllabusPage() {
               <select 
                 value={selectedUniversity}
                 onChange={(e) => setSelectedUniversity(e.target.value)}
+                disabled={isLoadingUnivs}
                 className="w-full h-11 rounded-lg border-0 bg-white/10 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-secondary transition-shadow appearance-none"
               >
                 <option value="" className="text-foreground">All Universities</option>
-                {universities?.map(u => (
-                  <option key={u} value={u} className="text-foreground">{u}</option>
-                ))}
+                {universities.map((u: any, idx: number) => {
+                  const univName = typeof u === "string" ? u : u?.name || u?.universityName;
+                  return (
+                    <option key={u?.id || idx} value={univName} className="text-foreground">
+                      {univName}
+                    </option>
+                  );
+                })}
               </select>
             </div>
             
@@ -66,7 +100,7 @@ export default function SyllabusPage() {
                 className="w-full h-11 rounded-lg border-0 bg-white/10 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-secondary transition-shadow appearance-none"
               >
                 <option value="" className="text-foreground">All Degree Programs</option>
-                {uniqueCourses.map(c => (
+                {uniqueCourses.map((c: string) => (
                   <option key={c} value={c} className="text-foreground">{c}</option>
                 ))}
               </select>
@@ -125,7 +159,7 @@ export default function SyllabusPage() {
                     <div key={i} className="h-14 bg-muted animate-pulse rounded-lg w-full"></div>
                   ))}
                 </div>
-              ) : subjects?.length === 0 ? (
+              ) : subjects.length === 0 ? (
                 <div className="py-12 text-center text-muted-foreground">
                   <BookOpen className="h-10 w-10 mx-auto mb-3 opacity-30" />
                   <p>No subjects found for this semester.</p>
@@ -142,13 +176,13 @@ export default function SyllabusPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {subjects?.map((subject, idx) => (
-                        <tr key={subject.id} className={`border-b last:border-0 hover:bg-muted/20 transition-colors`}>
-                          <td className="px-4 py-4 font-medium text-foreground">{subject.subjectName}</td>
-                          <td className="px-4 py-4 text-muted-foreground">{subject.courseName}</td>
-                          <td className="px-4 py-4 text-muted-foreground">{subject.universityName}</td>
+                      {subjects.map((subject: any) => (
+                        <tr key={subject?.id || subject?.subjectName} className="border-b last:border-0 hover:bg-muted/20 transition-colors">
+                          <td className="px-4 py-4 font-medium text-foreground">{subject?.subjectName}</td>
+                          <td className="px-4 py-4 text-muted-foreground">{subject?.courseName}</td>
+                          <td className="px-4 py-4 text-muted-foreground">{subject?.universityName}</td>
                           <td className="px-4 py-4 text-right">
-                            {subject.syllabusUrl ? (
+                            {subject?.syllabusUrl ? (
                               <a 
                                 href={subject.syllabusUrl} 
                                 target="_blank" 

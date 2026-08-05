@@ -6,19 +6,17 @@ import ReactFlow, {
   MiniMap,
   MarkerType,
   Node,
-  Edge,
-  Panel,
-  useNodesState,
-  useEdgesState
+  Edge
 } from "reactflow";
 import "reactflow/dist/style.css";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { X, Map, Info, BookOpen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function RoadmapPage() {
-  const { data: roadmap, isLoading } = useGetRoadmap();
+  const { data: roadmap, isLoading } = useGetRoadmap({
+    query: { queryKey: ["roadmap"] }
+  });
   const [selectedNodeData, setSelectedNodeData] = useState<any | null>(null);
 
   const getStyleForCategory = (category: string) => {

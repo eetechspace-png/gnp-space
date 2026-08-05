@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, Variants } from "framer-motion";
 import { SidebarLayout } from "@/components/layout/sidebar-layout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,8 +13,6 @@ import {
 } from "@/components/ui/table";
 import { mockStudent, mockGpaHistory, mockPastGrades } from "@/lib/mock-data";
 import { 
-  LineChart, 
-  Line, 
   XAxis, 
   YAxis, 
   CartesianGrid, 
@@ -24,7 +22,7 @@ import {
   AreaChart
 } from "recharts";
 
-const container = {
+const container: Variants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
@@ -32,9 +30,13 @@ const container = {
   }
 };
 
-const item = {
+const item: Variants = {
   hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+  show: { 
+    opacity: 1, 
+    y: 0, 
+    transition: { type: "spring" as const, stiffness: 300, damping: 24 } 
+  }
 };
 
 export default function GradesPage() {
@@ -129,7 +131,7 @@ export default function GradesPage() {
         </motion.div>
 
         <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
-          {mockPastGrades.map((term, i) => (
+          {mockPastGrades.map((term) => (
             <motion.div key={term.semester} variants={item}>
               <Card>
                 <CardHeader className="pb-3 border-b">

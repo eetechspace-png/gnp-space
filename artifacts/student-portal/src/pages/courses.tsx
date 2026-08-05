@@ -1,31 +1,72 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useListStreams, useListCourses, useListCareerStats, useGetCourse } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { BookOpen, Search, Filter, Clock, GraduationCap, Briefcase, TrendingUp, X } from "lucide-react";
+import { BookOpen, Search, Filter, Clock, Briefcase, TrendingUp, X } from "lucide-react";
 
 export default function CoursesPage() {
   const [selectedStream, setSelectedStream] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
 
-  const { data: streams, isLoading: isLoadingStreams } = useListStreams();
-  const { data: courses, isLoading: isLoadingCourses } = useListCourses(
-    selectedStream ? { stream: selectedStream } : undefined
+  const { data: rawStreams, isLoading: isLoadingStreams } = useListStreams({
+    query: { queryKey: ["streams"] }
+  });
+
+  const { data: rawCourses, isLoading: isLoadingCourses } = useListCourses(
+    selectedStream ? { stream: selectedStream } : undefined,
+    { query: { queryKey: ["courses", selectedStream] } }
   );
-  const { data: careerStats } = useListCareerStats();
-  
-  const { data: singleCourse, isLoading: isLoadingSingleCourse } = useGetCourse(
+
+  const { data: rawCareerStats } = useListCareerStats({
+    query: { queryKey: ["careerStats"] }
+  });
+
+  const { data: rawSingleCourse, isLoading: isLoadingSingleCourse } = useGetCourse(
     selectedCourseId as number, 
-    { query: { enabled: !!selectedCourseId } }
+    { query: { queryKey: ["course", selectedCourseId], enabled: !!selectedCourseId } }
   );
 
-  const filteredCourses = courses?.filter(course => 
-    course.degreeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    course.professions.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Safely extract array data regardless of API wrapper structure
+  const streams = useMemo(() => {
+    if (Array.isArray(rawStreams)) return rawStreams;
+    if (Array.isArray((rawStreams as any)?.streams)) return (rawStreams as any).streams;
+    if (Array.isArray((rawStreams as any)?.data)) return (rawStreams as any).data;
+    return [];
+  }, [rawStreams]);
 
-  const selectedStat = careerStats?.find(stat => stat.stream === selectedStream);
+  const courses = useMemo(() => {
+    if (Array.isArray(rawCourses)) return rawCourses;
+    if (Array.isArray((rawCourses as any)?.courses)) return (rawCourses as any).courses;
+    if (Array.isArray((rawCourses as any)?.data)) return (rawCourses as any).data;
+    return [];
+  }, [rawCourses]);
+
+  const careerStats = useMemo(() => {
+    if (Array.isArray(rawCareerStats)) return rawCareerStats;
+    if (Array.isArray((rawCareerStats as any)?.stats)) return (rawCareerStats as any).stats;
+    if (Array.isArray((rawCareerStats as any)?.data)) return (rawCareerStats as any).data;
+    return [];
+  }, [rawCareerStats]);
+
+  const singleCourse = useMemo(() => {
+    if (!rawSingleCourse) return null;
+    return (rawSingleCourse as any).course || (rawSingleCourse as any).data || rawSingleCourse;
+  }, [rawSingleCourse]);
+
+  // Safe search filtering
+  const filteredCourses = useMemo(() => {
+    return courses.filter((course: any) => 
+      course?.degreeName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      course?.professions?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [courses, searchQuery]);
+
+  // Safe stream stat matching
+  const selectedStat = useMemo(() => {
+    if (!selectedStream) return null;
+    return careerStats.find((stat: any) => stat.stream === selectedStream) || null;
+  }, [careerStats, selectedStream]);
 
   return (
     <div className="container max-w-7xl mx-auto py-10 px-4 flex flex-col md:flex-row gap-8">
@@ -56,9 +97,9 @@ export default function CoursesPage() {
                 ))}
               </div>
             ) : (
-              streams?.map(stream => (
+              streams.map((stream: any) => (
                 <button
-                  key={stream.name}
+                  key={stream.name || stream.id}
                   onClick={() => setSelectedStream(stream.name)}
                   className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium transition-colors flex justify-between items-center
                     ${selectedStream === stream.name 
@@ -67,7 +108,7 @@ export default function CoursesPage() {
                 >
                   <span className="truncate pr-2">{stream.name}</span>
                   <Badge variant={selectedStream === stream.name ? "secondary" : "outline"} className="shrink-0">
-                    {stream.courseCount}
+                    {stream.courseCount ?? 0}
                   </Badge>
                 </button>
               ))
@@ -88,9 +129,11 @@ export default function CoursesPage() {
                 Top professions for {selectedStat.stream}:
               </p>
               <ul className="space-y-1 list-disc pl-4 text-foreground font-medium">
-                {selectedStat.topProfessions.map((prof, i) => (
-                  <li key={i}>{prof}</li>
-                ))}
+                {Array.isArray(selectedStat.topProfessions) ? (
+                  selectedStat.topProfessions.map((prof: string, i: number) => (
+                    <li key={i}>{prof}</li>
+                  ))
+                ) : null}
               </ul>
             </CardContent>
           </Card>
@@ -121,66 +164,68 @@ export default function CoursesPage() {
         {/* Course Grid */}
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {isLoadingCourses ? (
-            // Skeletons
             [1, 2, 3, 4].map(i => (
               <Card key={i} className="animate-pulse">
                 <CardHeader className="pb-4"><div className="h-6 bg-muted rounded w-3/4"></div></CardHeader>
                 <CardContent><div className="h-20 bg-muted rounded"></div></CardContent>
               </Card>
             ))
-          ) : filteredCourses?.length === 0 ? (
+          ) : filteredCourses.length === 0 ? (
             <div className="col-span-full py-12 text-center border rounded-xl bg-muted/20">
               <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-3 opacity-50" />
               <h3 className="text-lg font-medium text-foreground">No courses found</h3>
               <p className="text-muted-foreground">Try adjusting your filters or search query.</p>
             </div>
           ) : (
-            filteredCourses?.map((course) => (
-              <Card 
-                key={course.id} 
-                onClick={() => setSelectedCourseId(course.id)}
-                className="group hover:border-primary/50 cursor-pointer transition-colors overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md"
-              >
-                <CardHeader className="bg-muted/30 pb-4 border-b">
-                  <div className="flex justify-between items-start gap-4">
-                    <div>
-                      <Badge variant="outline" className="mb-2 bg-background">{course.stream}</Badge>
-                      <CardTitle className="text-xl leading-tight group-hover:text-primary transition-colors">
-                        {course.degreeName}
-                      </CardTitle>
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="pt-5 flex-1 flex flex-col justify-between">
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-sm text-foreground">
-                      <Clock className="h-4 w-4 text-secondary" />
-                      <span className="font-medium">Duration:</span>
-                      <span className="text-muted-foreground">{course.duration}</span>
-                    </div>
-                    
-                    <div>
-                      <div className="flex items-center gap-2 text-sm text-foreground mb-2">
-                        <Briefcase className="h-4 w-4 text-secondary" />
-                        <span className="font-medium">Top Professions:</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 ml-6">
-                        {course.professions.split(',').slice(0, 3).map((prof, idx) => (
-                          <span key={idx} className="inline-flex text-xs bg-primary/5 text-primary px-2 py-1 rounded-md border border-primary/10">
-                            {prof.trim()}
-                          </span>
-                        ))}
-                        {course.professions.split(',').length > 3 && (
-                          <span className="inline-flex text-xs bg-muted text-muted-foreground px-2 py-1 rounded-md">
-                            +{course.professions.split(',').length - 3} more
-                          </span>
-                        )}
+            filteredCourses.map((course: any) => {
+              const professionList = course?.professions ? course.professions.split(",") : [];
+              return (
+                <Card 
+                  key={course.id} 
+                  onClick={() => setSelectedCourseId(course.id)}
+                  className="group hover:border-primary/50 cursor-pointer transition-colors overflow-hidden flex flex-col h-full shadow-sm hover:shadow-md"
+                >
+                  <CardHeader className="bg-muted/30 pb-4 border-b">
+                    <div className="flex justify-between items-start gap-4">
+                      <div>
+                        <Badge variant="outline" className="mb-2 bg-background">{course.stream}</Badge>
+                        <CardTitle className="text-xl leading-tight group-hover:text-primary transition-colors">
+                          {course.degreeName}
+                        </CardTitle>
                       </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
+                  </CardHeader>
+                  <CardContent className="pt-5 flex-1 flex flex-col justify-between">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2 text-sm text-foreground">
+                        <Clock className="h-4 w-4 text-secondary" />
+                        <span className="font-medium">Duration:</span>
+                        <span className="text-muted-foreground">{course.duration}</span>
+                      </div>
+                      
+                      <div>
+                        <div className="flex items-center gap-2 text-sm text-foreground mb-2">
+                          <Briefcase className="h-4 w-4 text-secondary" />
+                          <span className="font-medium">Top Professions:</span>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 ml-6">
+                          {professionList.slice(0, 3).map((prof: string, idx: number) => (
+                            <span key={idx} className="inline-flex text-xs bg-primary/5 text-primary px-2 py-1 rounded-md border border-primary/10">
+                              {prof.trim()}
+                            </span>
+                          ))}
+                          {professionList.length > 3 && (
+                            <span className="inline-flex text-xs bg-muted text-muted-foreground px-2 py-1 rounded-md">
+                              +{professionList.length - 3} more
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })
           )}
         </div>
       </div>
@@ -226,7 +271,7 @@ export default function CoursesPage() {
                       Associated Professions
                     </h4>
                     <div className="grid grid-cols-1 gap-2 pl-7">
-                      {singleCourse.professions.split(',').map((prof, idx) => (
+                      {singleCourse.professions?.split(',').map((prof: string, idx: number) => (
                         <div key={idx} className="flex items-center gap-2">
                           <div className="h-1.5 w-1.5 rounded-full bg-secondary"></div>
                           <span className="text-sm font-medium">{prof.trim()}</span>

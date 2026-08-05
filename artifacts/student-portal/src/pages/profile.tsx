@@ -18,12 +18,12 @@ import { User, CheckCircle2, Circle, TrendingUp, Trophy, BookOpen } from "lucide
 export default function ProfilePage() {
   const { userId, isLoaded, login } = useAuth();
   
-  const { data: student, isLoading: isStudentLoading } = useGetStudent(userId as number, { 
-    query: { enabled: !!userId } 
+  const { data: student } = useGetStudent(userId as number, { 
+    query: { queryKey: ["student", userId], enabled: !!userId } 
   });
   
   const { data: progress, refetch: refetchProgress } = useGetProgressByUser(userId as number, {
-    query: { enabled: !!userId && !!student }
+    query: { queryKey: ["progress", userId], enabled: !!userId && !!student }
   });
 
   const createStudent = useCreateStudent();
@@ -64,7 +64,6 @@ export default function ProfilePage() {
       createStudent.mutate({ data: formData }, {
         onSuccess: (newStudent) => {
           login(newStudent.id);
-          // Initialize progress record for new student
           createProgress.mutate({ 
             data: { userId: newStudent.id, currentSemester: 1, completedSubjects: [] } 
           });
@@ -97,7 +96,6 @@ export default function ProfilePage() {
 
   if (!isLoaded) return null;
 
-  // Placeholder subjects to demonstrate the checklist feature
   const commonSubjects = [
     "Engineering Mathematics I",
     "Applied Physics",
@@ -123,8 +121,6 @@ export default function ProfilePage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Profile Form */}
         <div className="lg:col-span-1 space-y-6">
           <Card>
             <CardHeader>
@@ -196,7 +192,6 @@ export default function ProfilePage() {
           </Card>
         </div>
 
-        {/* Progress Dashboard */}
         <div className="lg:col-span-2">
           {!student ? (
             <Card className="h-full flex flex-col items-center justify-center p-12 text-center border-dashed bg-muted/30">
@@ -208,7 +203,6 @@ export default function ProfilePage() {
             </Card>
           ) : (
             <div className="space-y-6">
-              {/* Progress Overview Card */}
               <Card className="bg-primary text-primary-foreground overflow-hidden relative">
                 <div className="absolute top-0 right-0 p-8 opacity-10 pointer-events-none">
                   <TrendingUp className="h-48 w-48" />
@@ -250,7 +244,6 @@ export default function ProfilePage() {
                 </CardContent>
               </Card>
 
-              {/* Subject Checklist */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">

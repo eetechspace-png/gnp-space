@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useGetStudent, useListStudents, useListProgress } from "@workspace/api-client-react";
-import { MessageCircle, Phone, Mail, MapPin, LifeBuoy, ArrowRight, Users, Activity } from "lucide-react";
+import { MessageCircle, Phone, Mail, MapPin, LifeBuoy, Users, Activity } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -8,14 +8,19 @@ export default function SupportPage() {
   const { userId } = useAuth();
   
   const { data: student } = useGetStudent(userId as number, { 
-    query: { enabled: !!userId } 
+    query: { queryKey: ["student", userId], enabled: !!userId } 
   });
 
-  const { data: studentsList } = useListStudents();
-  const { data: progressList } = useListProgress();
+  const { data: studentsList } = useListStudents({
+    query: { queryKey: ["students"] }
+  });
+
+  const { data: progressList } = useListProgress({
+    query: { queryKey: ["progressList"] }
+  });
 
   const getWhatsAppLink = () => {
-    const supportNumber = "919876543210"; // Placeholder for an Indian number
+    const supportNumber = "919876543210";
     let text = "Hello CareerPath team, I need some guidance with my educational planning.";
     
     if (student) {
