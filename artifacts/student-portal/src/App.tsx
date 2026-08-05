@@ -34,14 +34,14 @@ function Router() {
   );
 }
 
-function App() {
+export default function App() {
+  const baseUrl = (import.meta.env.BASE_URL || "").replace(/\/$/, "");
+
   return (
     <QueryClientProvider client={queryClient}>
-      <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+      <WouterRouter base={baseUrl}>
         <Router />
       </WouterRouter>
     </QueryClientProvider>
   );
 }
-
-export default App;
