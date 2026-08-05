@@ -43,3 +43,6 @@ _Populate as you build — sharp edges, "always run X before Y" rules._
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+
+## Run the web Page
+$env:PORT=3000; $env:BASE_PATH="/"; pnpm --filter @workspace/student-portal run dev 
